@@ -48,11 +48,27 @@ Spring AI `1.1.8` through `spring-ai-bom`; the module declares
 and `spring-boot-starter-test` in test scope. Spring AI 1.1.8 is aligned with the
 project's Spring Boot 3.5.x baseline.
 
-At this stage the module only proves that the reactor and dependency graph are
-reproducible. It has no ChatClient call, tool, MCP client/server, Customer access,
-persistence, Gateway route, or security integration yet. The transitive MCP SDK
-classes supplied by Spring AI are not an enabled MCP feature; no MCP starter or
-server/client configuration is present.
+The configuration path is intentionally short:
+
+1. `assistant-service/src/main/resources/application.yml` binds the Ollama
+   endpoint and model to `OLLAMA_BASE_URL` and `OLLAMA_MODEL`. The model has no
+   selected default yet. `ASSISTANT_CHAT_TIMEOUT` sets the application-level
+   timeout that a later chat operation will use.
+2. Spring AI auto-configuration creates the Ollama `ChatModel` and its
+   `ChatClient.Builder` from those provider properties.
+3. `ChatClientConfiguration` explicitly builds the injectable `ChatClient`
+   bean from that auto-configured builder. Building it does not send a prompt or
+   call the model.
+
+The test profile supplies a sentinel model and an intentionally unreachable
+Ollama endpoint in `assistant-service/src/test/resources/application-test.yml`.
+`AssistantServiceApplicationContextTest` replaces `ChatModel` with a mock and
+verifies that both the model and `ChatClient` beans are available without an
+inference call. Thus the module currently has a `ChatClient` bean but no chat
+operation, prompt, tool, MCP client/server, Customer access, persistence,
+Gateway route, or security integration. The transitive MCP SDK classes supplied
+by Spring AI are not an enabled MCP feature; no MCP starter or server/client
+configuration is present.
 
 From the repository root, replay the module build and inspect its compile-time
 dependency graph:
@@ -62,9 +78,9 @@ mvn -B -pl assistant-service -am test
 mvn -B -pl assistant-service dependency:tree -Dscope=compile
 ```
 
-Expected current result: `BUILD SUCCESS`, with no tests yet in
-`assistant-service`. Spring AI, Spring Boot 3.5.10 and the Ollama starter should
-resolve to version 1.1.8/3.5.10 as managed by the BOMs.
+Expected current result: `BUILD SUCCESS`, including two deterministic context
+tests in `assistant-service`. Spring AI, Spring Boot 3.5.10 and the Ollama
+starter should resolve to version 1.1.8/3.5.10 as managed by the BOMs.
 
 Ollama is the intended local provider but is not currently available on the
 development machine. The expected API is normally `http://localhost:11434`; after

@@ -1,0 +1,11 @@
+spring:
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        options:
+          model: ${OLLAMA_MODEL:}
+
+assistant:
+  chat:
+    timeout: ${ASSISTANT_CHAT_TIMEOUT:30s}
