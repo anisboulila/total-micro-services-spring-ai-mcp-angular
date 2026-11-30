@@ -39,6 +39,47 @@ relationships. These commands do not compile or run application code. The
 root POM sets `java.version` to 21, inherits Spring Boot 3.5.10 dependency and
 plugin management, and imports the Spring Cloud 2025.0.1 BOM.
 
+### Spring AI ChatClient foundation
+
+The `assistant-service` module is the isolated learning area for Spring AI. It
+is independent from Customer and from the public Gateway. The root POM imports
+Spring AI `1.1.8` through `spring-ai-bom`; the module declares
+`spring-ai-starter-model-ollama` without a local version, `spring-boot-starter-web`
+and `spring-boot-starter-test` in test scope. Spring AI 1.1.8 is aligned with the
+project's Spring Boot 3.5.x baseline.
+
+At this stage the module only proves that the reactor and dependency graph are
+reproducible. It has no ChatClient call, tool, MCP client/server, Customer access,
+persistence, Gateway route, or security integration yet. The transitive MCP SDK
+classes supplied by Spring AI are not an enabled MCP feature; no MCP starter or
+server/client configuration is present.
+
+From the repository root, replay the module build and inspect its compile-time
+dependency graph:
+
+```powershell
+mvn -B -pl assistant-service -am test
+mvn -B -pl assistant-service dependency:tree -Dscope=compile
+```
+
+Expected current result: `BUILD SUCCESS`, with no tests yet in
+`assistant-service`. Spring AI, Spring Boot 3.5.10 and the Ollama starter should
+resolve to version 1.1.8/3.5.10 as managed by the BOMs.
+
+Ollama is the intended local provider but is not currently available on the
+development machine. The expected API is normally `http://localhost:11434`; after
+installation, the local status and available models can be checked with:
+
+```powershell
+ollama --version
+ollama list
+curl.exe http://localhost:11434/api/tags
+```
+
+Do not choose or download a model until the dedicated model-selection task. The
+standard automated path for later Spring AI steps must remain usable without a
+running Ollama server.
+
 During CPS-MVN-01, `mvn -N validate` and `mvn validate` both returned
 `BUILD SUCCESS`. The shared `mvn -version` result reported Java 21.0.2 from
 `C:\SpringBOOT\outils\jdk-21`; the Maven version number was not included in
