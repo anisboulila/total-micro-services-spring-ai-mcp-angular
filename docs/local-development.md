@@ -53,22 +53,40 @@ The configuration path is intentionally short:
 1. `assistant-service/src/main/resources/application.yml` binds the Ollama
    endpoint and model to `OLLAMA_BASE_URL` and `OLLAMA_MODEL`. The model has no
    selected default yet. `ASSISTANT_CHAT_TIMEOUT` sets the application-level
-   timeout that a later chat operation will use.
+   timeout reserved for a later error/timeout step; `ChatService` does not use it
+   yet.
 2. Spring AI auto-configuration creates the Ollama `ChatModel` and its
    `ChatClient.Builder` from those provider properties.
 3. `ChatClientConfiguration` explicitly builds the injectable `ChatClient`
    bean from that auto-configured builder. Building it does not send a prompt or
    call the model.
+4. `ChatService.chat` adds the versioned system message and one user message,
+   calls the model synchronously through `ChatClient`, and returns its text.
+   This is an in-process service only; no HTTP endpoint is exposed yet.
 
 The test profile supplies a sentinel model and an intentionally unreachable
 Ollama endpoint in `assistant-service/src/test/resources/application-test.yml`.
-`AssistantServiceApplicationContextTest` replaces `ChatModel` with a mock and
-verifies that both the model and `ChatClient` beans are available without an
-inference call. Thus the module currently has a `ChatClient` bean but no chat
-operation, prompt, tool, MCP client/server, Customer access, persistence,
+`AssistantServiceApplicationContextTest` replaces `ChatModel` with a mock,
+verifies that both the model and `ChatClient` beans are available, and captures
+the system/user messages passed by `ChatService` in one synchronous inference.
+The module still has no tool, MCP client/server, Customer access, persistence,
 Gateway route, or security integration. The transitive MCP SDK classes supplied
 by Spring AI are not an enabled MCP feature; no MCP starter or server/client
 configuration is present.
+
+Illustrative trace of the deterministic test case below (not captured runtime
+logs and not a real Ollama inference):
+
+```text
+system [v1]: You are a helpful assistant. Respond clearly and concisely.
+user: Say hello
+model (mock): Hello
+service result: Hello
+```
+
+`AssistantServiceApplicationContextTest` asserts these prompt parts, the single
+model call, and the returned text. This trace contains no tool call or business
+data.
 
 From the repository root, replay the module build and inspect its compile-time
 dependency graph:
@@ -78,9 +96,9 @@ mvn -B -pl assistant-service -am test
 mvn -B -pl assistant-service dependency:tree -Dscope=compile
 ```
 
-Expected current result: `BUILD SUCCESS`, including two deterministic context
-tests in `assistant-service`. Spring AI, Spring Boot 3.5.10 and the Ollama
-starter should resolve to version 1.1.8/3.5.10 as managed by the BOMs.
+Expected current result: `BUILD SUCCESS`, including deterministic unit and
+context tests in `assistant-service`. Spring AI, Spring Boot 3.5.10 and the
+Ollama starter should resolve to version 1.1.8/3.5.10 as managed by the BOMs.
 
 Ollama is the intended local provider but is not currently available on the
 development machine. The expected API is normally `http://localhost:11434`; after
