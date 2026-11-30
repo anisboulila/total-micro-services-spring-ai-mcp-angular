@@ -20,6 +20,7 @@
     <modules>
         <module>customer-service</module>
         <module>api-gateway</module>
+        <module>assistant-service</module>
     </modules>
 
     <properties>
