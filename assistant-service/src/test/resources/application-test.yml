@@ -8,4 +8,4 @@ spring:
 
 assistant:
   chat:
-    timeout: 30s
+    max-message-length: 1000

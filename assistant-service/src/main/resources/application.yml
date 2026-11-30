@@ -1,5 +1,11 @@
 spring:
+  http:
+    client:
+      connect-timeout: ${ASSISTANT_CHAT_TIMEOUT:30s}
+      read-timeout: ${ASSISTANT_CHAT_TIMEOUT:30s}
   ai:
+    retry:
+      max-attempts: 1
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
@@ -8,4 +14,4 @@ spring:
 
 assistant:
   chat:
-    timeout: ${ASSISTANT_CHAT_TIMEOUT:30s}
+    max-message-length: ${ASSISTANT_CHAT_MAX_MESSAGE_LENGTH:1000}

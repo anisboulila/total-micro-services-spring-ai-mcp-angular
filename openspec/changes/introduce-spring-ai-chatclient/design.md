@@ -81,7 +81,7 @@ Un test ou script manuel local optionnel valide séparément la connectivité av
 
 Le service expose une forme simple : entrée `{ "message": "..." }`, sortie texte ou structure minimale. Le choix exact de transport local et du chemin HTTP peut rester technique tant qu’il n’ajoute pas de route Gateway.
 
-La validation rejette message absent, vide ou trop long avant l’appel. Le timeout est configuré et l’échec est traduit sans exposer URL interne, exception ou secret. Il n’y a aucun retry automatique dans ce jalon.
+La validation rejette message absent, vide ou trop long avant l’appel. `ASSISTANT_CHAT_TIMEOUT` configure les timeouts HTTP de connexion et de lecture du client Spring Boot utilisé par Ollama. `spring.ai.retry.max-attempts` vaut `1`, de sorte qu’aucun retry automatique n’est effectué. Les erreurs fournisseur suivent RFC 9457 `ProblemDetail`, avec un code stable et les statuts 503 (indisponible), 504 (timeout) et 502 (réponse inexploitable) ; aucune URL interne, exception technique ou stack trace n’est renvoyée.
 
 ### Décision 6 — Une classe par responsabilité, sans infrastructure prématurée
 
@@ -131,9 +131,6 @@ Cette change détaille uniquement les tâches du jalon global 7.1 et la section 
 
 ## Open Questions
 
-- Quelle version Spring AI compatible avec Spring Boot 3.5.10 est retenue ?
 - Quel modèle Ollama et quel tag de version sont disponibles et assez petits pour la démonstration locale ?
-- Quelle limite de longueur de message est raisonnable pour ce premier test ?
-- Quel format d’erreur suit les conventions existantes sans ajouter une couche de gestion d’erreur disproportionnée ?
 
-Ces points n’exigent pas de changement de périmètre. Ils doivent être arrêtés dans les premières tâches de vérification ou de configuration, avant l’application des tâches qui en dépendent.
+Le choix du modèle et du tag reste ouvert jusqu’à la vérification de disponibilité locale prévue à l’étape 5.

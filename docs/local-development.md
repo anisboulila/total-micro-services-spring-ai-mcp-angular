@@ -52,9 +52,12 @@ The configuration path is intentionally short:
 
 1. `assistant-service/src/main/resources/application.yml` binds the Ollama
    endpoint and model to `OLLAMA_BASE_URL` and `OLLAMA_MODEL`. The model has no
-   selected default yet. `ASSISTANT_CHAT_TIMEOUT` sets the application-level
-   timeout reserved for a later error/timeout step; `ChatService` does not use it
-   yet.
+   selected default yet. `ASSISTANT_CHAT_TIMEOUT` configures both Spring Boot
+   HTTP client connect and read timeouts (30 seconds by default); those settings
+   are used by the `RestClient.Builder` supplied to Spring AI's Ollama client.
+   `spring.ai.retry.max-attempts: 1` disables automatic Spring AI retries.
+   `ASSISTANT_CHAT_MAX_MESSAGE_LENGTH` defaults to 1,000 characters, and
+   `ChatProperties` binds that application-level limit.
 2. Spring AI auto-configuration creates the Ollama `ChatModel` and its
    `ChatClient.Builder` from those provider properties.
 3. `ChatClientConfiguration` explicitly builds the injectable `ChatClient`
@@ -62,7 +65,13 @@ The configuration path is intentionally short:
    call the model.
 4. `ChatService.chat` adds the versioned system message and one user message,
    calls the model synchronously through `ChatClient`, and returns its text.
-   This is an in-process service only; no HTTP endpoint is exposed yet.
+5. `ChatController` exposes that operation only under the `local` and `test`
+   profiles. The local profile binds to loopback port `8083`; no Gateway route
+   is configured.
+6. `ChatErrorHandler` maps provider failures to RFC 9457 `ProblemDetail`
+   responses with a stable `code`: unavailable (`503`), timeout (`504`), and
+   unusable model response (`502`). The response contains only fixed safe
+   details; provider URLs, exception messages and stack traces are not returned.
 
 The test profile supplies a sentinel model and an intentionally unreachable
 Ollama endpoint in `assistant-service/src/test/resources/application-test.yml`.
