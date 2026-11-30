@@ -205,6 +205,66 @@ During CPS-MVN-01, `mvn -N validate` and `mvn validate` both returned
 `C:\SpringBOOT\outils\jdk-21`; the Maven version number was not included in
 that result.
 
+### Learning summary: request flow and TD-11 decisions
+
+The 7.1 exchange is synchronous and local. The automated test path replaces the
+model with a deterministic mock; the local path uses Spring AI's Ollama model.
+Neither path exposes a business tool, Customer data, persistence, or a Gateway
+route.
+
+```mermaid
+sequenceDiagram
+    actor caller as Local caller
+    participant controller as ChatController
+    participant service as ChatService
+    participant client as ChatClient
+    participant model as Ollama ChatModel
+    caller->>controller: POST /api/v1/chat {message}
+    controller->>controller: Validate non-blank, at most 1000 characters
+    controller->>service: chat(message)
+    service->>client: System prompt v1 + user message
+    client->>model: Synchronous call
+    model-->>client: Generated text
+    client-->>service: ChatResponse
+    service-->>controller: Response text
+    controller-->>caller: 200 {response}
+```
+
+Invalid input returns a controlled 400 before model invocation. Provider
+unavailability, timeout, and unusable model output map to 503, 504, and 502
+respectively; automatic retries are disabled.
+
+| TD-11 topic | Decision or status for 7.1 |
+|---|---|
+| Local model and version | Resolved for the local demonstration: Ollama 0.40.19 with `qwen3:0.6b` (Q4_K_M). `OLLAMA_MODEL` selects it at runtime; the application does not hard-code a default. |
+| Chat transport | Resolved for this step as Spring AI's Ollama client calling the local Ollama HTTP API. The MCP client/server transport is deferred to global task 7.3. |
+| System prompt | Resolved as the versioned `AssistantSystemPrompt` v1; its text is fixed in code and covered by a deterministic test. |
+| Timeout and retries | Resolved as 30-second connect/read timeouts and one model attempt (no automatic retry). |
+| Automated tests | Resolved with a mocked `ChatModel`, an unreachable test endpoint, and deterministic assertions; Ollama is not needed by the test suite. |
+| Tool-call limit | Deferred to global task 7.2: no tool is exposed by this increment, so the permitted number of tool invocations must be decided and tested with Tool Calling. |
+| Statistical evaluation and cost metrics | Explicitly deferred; they are not prerequisites for this learning step. |
+
+Tool Calling is a later capability, not part of 7.1. MCP remains a still later
+transport step; the transitive Spring AI MCP classes do not enable MCP in this
+application.
+
+### Checklist for global backlog task 7.2
+
+The next assistant increment is [global backlog task 7.2](../openspec/changes/define-implementation-backlog/tasks.md):
+
+- Preserve the current no-tool `POST /api/v1/chat` behavior as a regression
+  contract. If a new tool-oriented request/response is needed, decide it
+  explicitly rather than silently changing the 7.1 contract.
+- Introduce only a deterministic Java tool restricted to test/local use; do not
+  connect Customer, add writes, persistence, or expose a Gateway route.
+- Reuse `ChatClient` and keep tool registration explicit. Do not add MCP,
+  conversation history, or RAG in 7.2.
+- Resolve the TD-11 tool-invocation limit before implementation, then test tool
+  selection, argument handling, structured result, unknown-tool refusal, and
+  absence of writes with a deterministic model double.
+- Keep the existing 7.1 tests green; any real Ollama demonstration remains
+  separate from the automated suite.
+
 ### Run Customer locally
 
 Since CPS-DB-01, Customer runs Flyway during startup and requires PostgreSQL.
