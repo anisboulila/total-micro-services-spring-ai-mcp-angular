@@ -73,11 +73,45 @@ The configuration path is intentionally short:
    unusable model response (`502`). The response contains only fixed safe
    details; provider URLs, exception messages and stack traces are not returned.
 
-The test profile supplies a sentinel model and an intentionally unreachable
-Ollama endpoint in `assistant-service/src/test/resources/application-test.yml`.
-`AssistantServiceApplicationContextTest` replaces `ChatModel` with a mock,
-verifies that both the model and `ChatClient` beans are available, and captures
-the system/user messages passed by `ChatService` in one synchronous inference.
+### Local HTTP contract
+
+`POST /api/v1/chat` is available only with the `local` or `test` profile. The
+`local` profile binds the service to `http://127.0.0.1:8083`; this endpoint is
+not registered with the Gateway and is not a public route.
+
+The request and successful response are:
+
+```http
+POST /api/v1/chat
+Content-Type: application/json
+
+{"message":"Say hello"}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"response":"Hello"}
+```
+
+### Mocked provider versus real local inference
+
+| | Deterministic tests (`test` profile) | Real local inference (`local` profile) |
+|---|---|---|
+| Provider | `ChatModel` is replaced by `@MockitoBean`; the configured Ollama endpoint is an intentionally unreachable sentinel. | Spring AI's Ollama `ChatModel` calls the local Ollama API using `OLLAMA_BASE_URL` and `OLLAMA_MODEL`. |
+| Result | The mock returns the fixed text `Hello`; tests assert the prompt, one model call, and the exact mocked response. | Generated wording can vary. Check for HTTP 200 and a non-empty `response`, but do not assert or compare exact generated prose. |
+| Dependency | The tests require neither Ollama nor a reachable model server. | Ollama must be running and the configured model must be installed. |
+
+Replay the deterministic HTTP contract without Ollama from the repository root:
+
+```powershell
+mvn -B -pl assistant-service -am '-Dtest=AssistantServiceApplicationContextTest#localHttpEndpointReturnsTheMockedChatResponse' '-Dsurefire.failIfNoSpecifiedTests=false' test
+```
+
+`AssistantServiceApplicationContextTest` also verifies that the `ChatModel`
+and `ChatClient` beans are available and captures the system/user messages
+passed by `ChatService` in one synchronous mock invocation.
 The module still has no tool, MCP client/server, Customer access, persistence,
 Gateway route, or security integration. The transitive MCP SDK classes supplied
 by Spring AI are not an enabled MCP feature; no MCP starter or server/client
@@ -109,19 +143,62 @@ Expected current result: `BUILD SUCCESS`, including deterministic unit and
 context tests in `assistant-service`. Spring AI, Spring Boot 3.5.10 and the
 Ollama starter should resolve to version 1.1.8/3.5.10 as managed by the BOMs.
 
-Ollama is the intended local provider but is not currently available on the
-development machine. The expected API is normally `http://localhost:11434`; after
-installation, the local status and available models can be checked with:
+### Run Ollama locally (optional)
+
+The simplest Windows setup for this project is the official native Ollama
+installer; Docker is not required. Download and run `OllamaSetup.exe` from
+<https://ollama.com/download/windows>. Ollama runs in the background and serves
+its local API at `http://127.0.0.1:11434`. After installation, open a new
+PowerShell window so the user `PATH` is refreshed.
+
+For this demonstration, the selected model is `qwen3:0.6b` (Q4_K_M, about
+522 MB as reported by Ollama). Download and verify it with:
 
 ```powershell
 ollama --version
+Get-Command ollama | Select-Object -ExpandProperty Source
+ollama pull qwen3:0.6b
 ollama list
-curl.exe http://localhost:11434/api/tags
+ollama show qwen3:0.6b
+Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' |
+  Select-Object -ExpandProperty models |
+  Select-Object name, size, digest
 ```
 
-Do not choose or download a model until the dedicated model-selection task. The
-standard automated path for later Spring AI steps must remain usable without a
-running Ollama server.
+The native installation and a fresh PowerShell session were verified on Windows
+11: Ollama CLI `0.40.19`, model `qwen3:0.6b` (about 522 MB, Q4_K_M), and a
+reachable `/api/tags` endpoint. This confirms only the Ollama installation and
+model availability; a real request through `assistant-service` is verified
+separately. The model was downloaded by the developer, not by an automated
+build. No credentials or external API keys are needed.
+
+### First real Spring AI request
+
+Start `assistant-service` from the repository root in PowerShell. These
+environment variables apply only to that terminal and select the local profile,
+the downloaded Ollama model and the configured 30-second HTTP timeout:
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE='local'
+$env:OLLAMA_MODEL='qwen3:0.6b'
+$env:ASSISTANT_CHAT_TIMEOUT='30s'
+mvn -pl assistant-service spring-boot:run
+```
+
+The local profile binds the service to `127.0.0.1:8083`. In Postman, send
+`POST http://127.0.0.1:8083/api/v1/chat` with
+`Content-Type: application/json` and a JSON body containing a short test
+message. The first real local inference returned HTTP `200` with a non-empty
+`response`. The generated response text is intentionally not retained.
+
+The verified runtime configuration was Ollama `0.40.19`, `qwen3:0.6b`
+(`Q4_K_M`), Spring AI `1.1.8` and a `30s` HTTP connect/read timeout.
+`ollama ps` and `GET http://127.0.0.1:11434/api/ps` confirmed that the model
+was loaded for inference on CPU. Maven dependency resolution confirmed both
+`spring-ai-starter-model-ollama` and `spring-ai-ollama` at `1.1.8`.
+
+The standard automated path for Spring AI must remain usable without a running
+Ollama server.
 
 During CPS-MVN-01, `mvn -N validate` and `mvn validate` both returned
 `BUILD SUCCESS`. The shared `mvn -version` result reported Java 21.0.2 from
