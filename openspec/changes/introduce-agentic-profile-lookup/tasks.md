@@ -5,11 +5,13 @@
 **Apprentissage :** rôle de `ChatClient`, configuration du modèle, prompt système, réponse et gestion d’indisponibilité.  
 **Résultat attendu :** `assistant-service` peut produire une réponse conversationnelle simple dans un test reproductible, sans accès Customer, sans MCP et sans route Gateway.
 
-- [ ] 1.1 Créer le module `assistant-service` et ajouter la dépendance Spring AI verrouillée au parent Maven ; vérifier que le reactor compile sans modifier les modules existants.
-- [ ] 1.2 Configurer un fournisseur de modèle local externe au code et un double de modèle pour les tests ; vérifier qu’une réponse simple est obtenue en test sans secret cloud ni accès réseau externe obligatoire.
-- [ ] 1.3 Créer un service minimal autour de `ChatClient` avec un prompt système statique et une taille de requête bornée ; vérifier par test le contenu transmis au modèle, une réponse normale et une erreur contrôlée.
-- [ ] 1.4 Garder ce premier parcours dans le contexte de test ou sur une interface locale non routée par la Gateway ; vérifier qu’aucune nouvelle route publique ni donnée Customer n’est accessible.
-- [ ] 1.5 Documenter ce qu’apportent `ChatClient`, le modèle et le prompt ainsi que le résultat observé ; vérifier que le guide distingue clairement réponse générée et donnée métier.
+**Vérification :** ces cinq tâches ont été réalisées dans `introduce-spring-ai-chatclient` (26/26 tâches; suite Maven complète : 63 tests réussis). Le change archivé conserve les preuves détaillées.
+
+- [x] 1.1 Créer le module `assistant-service` et ajouter la dépendance Spring AI verrouillée au parent Maven ; vérifier que le reactor compile sans modifier les modules existants.
+- [x] 1.2 Configurer un fournisseur de modèle local externe au code et un double de modèle pour les tests ; vérifier qu’une réponse simple est obtenue en test sans secret cloud ni accès réseau externe obligatoire.
+- [x] 1.3 Créer un service minimal autour de `ChatClient` avec un prompt système statique et une taille de requête bornée ; vérifier par test le contenu transmis au modèle, une réponse normale et une erreur contrôlée.
+- [x] 1.4 Garder ce premier parcours dans le contexte de test ou sur une interface locale non routée par la Gateway ; vérifier qu’aucune nouvelle route publique ni donnée Customer n’est accessible.
+- [x] 1.5 Documenter ce qu’apportent `ChatClient`, le modèle et le prompt ainsi que le résultat observé ; vérifier que le guide distingue clairement réponse générée et donnée métier.
 
 ## 2. Comprendre le Tool Calling avec un outil Java simple
 

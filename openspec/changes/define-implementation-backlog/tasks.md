@@ -1,8 +1,8 @@
 # Tasks
 
-> Backlog proposé, non approuvé et non exécuté. Les priorités indiquent l’ordre
-> de dépendance suggéré, pas un nouvel arbitrage métier. Chaque case reste
-> décochée jusqu’à réalisation et vérification effective.
+> Backlog proposé. Les priorités indiquent l’ordre de dépendance suggéré, pas un
+> nouvel arbitrage métier. Les tâches terminées sont cochées après vérification;
+> les éléments non cochés restent à faire.
 
 ## 1. Arbitrer les décisions techniques préalables
 
@@ -54,7 +54,7 @@ Les tâches 7.1 à 7.4 décrivent des jalons globaux; leur découpage détaillé
 leurs apprentissages et leurs vérifications restent dans
 `introduce-agentic-profile-lookup` afin d’éviter une duplication de backlog.
 
-- [ ] 7.1 **P1 — DEC-15, préparation US-03/US-08** Valider Spring AI sans outil métier : `ChatClient`, modèle local, configuration, prompt, réponse et erreur; vérifier le parcours isolé par des tests déterministes sans donnée Customer ni route publique.
+- [x] 7.1 **P1 — DEC-15, préparation US-03/US-08** Valider Spring AI sans outil métier : `ChatClient`, modèle local, configuration, prompt, réponse et erreur; vérifier le parcours isolé par des tests déterministes sans donnée Customer ni route publique. **Preuve :** `introduce-spring-ai-chatclient` est terminé (26/26 tâches); `mvn -B test` a réussi avec 63 tests, 0 échec et 0 erreur; l’appel réel au modèle local a été vérifié séparément. Voir [les tâches archivées](../archive/2026-11-30-introduce-spring-ai-chatclient/tasks.md). Aucun Tool Calling, MCP ou accès Customer n’a été ajouté par ce jalon.
 - [ ] 7.2 **P1 — DEC-15, préparation US-03/US-08** Introduire le Tool Calling avec un outil Java déterministe limité au test/local; vérifier choix, argument, résultat structuré, refus d’outil inconnu et absence d’écriture, sans dépendance MCP ni donnée métier.
 - [ ] 7.3 **P1 — DEC-16, préparation US-03/US-08** Remplacer progressivement l’appel local par MCP interne avec découverte et transport client/serveur; vérifier l’équivalence de l’outil pédagogique, l’isolation réseau et les erreurs contrôlées, sans route Gateway vers MCP.
 - [ ] 7.4 **P1 — US-03, DEC-10/15/16, TD-06/11** Relier l’outil final à la lecture Customer sécurisée par JWT, avec un adaptateur MCP interne et sans argument d’identité fourni par le modèle; vérifier filtrage par `sub`, accès croisé refusé, DTO validé, lecture seule, un appel maximum, timeouts et absence de retry métier.
